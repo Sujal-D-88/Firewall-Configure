@@ -1,0 +1,8 @@
+{
+  "name": "firewall-dashboard",
+  "version": "1.0.0",
+  "scripts": {
+    "build": "echo 'Build complete'",
+    "start": "echo 'No server needed'"
+  }
+}

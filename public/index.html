@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Firewall Configuration Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-slate-900 from-slate-900 via-slate-800 to-slate-900">
+    <div class="min-h-screen p-4 md:p-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <div class="mb-8">
+                <div class="flex items-center gap-3 mb-2">
+                    <i class="fas fa-shield text-red-400 text-3xl"></i>
+                    <h1 class="text-4xl font-bold text-white">Firewall Configuration</h1>
+                </div>
+                <p class="text-slate-400">Manage Security Rules & Threat Detection</p>
+            </div>
+
+            <!-- Message Alert -->
+            <div id="message" class="mb-6 p-4 rounded-lg bg-cyan-900/30 border border-cyan-500/50 text-cyan-200 hidden">
+                <i class="fas fa-check-circle mr-2"></i>
+                <span id="messageText"></span>
+            </div>
+
+            <!-- Stats -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                <div class="bg-slate-800/50 border border-slate-700 rounded-lg p-6 backdrop-blur">
+                    <p class="text-slate-400 text-sm mb-1">Total Rules</p>
+                    <p class="text-3xl font-bold text-white" id="totalRules">5</p>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700 rounded-lg p-6 backdrop-blur">
+                    <p class="text-slate-400 text-sm mb-1">Allow Rules</p>
+                    <p class="text-3xl font-bold text-emerald-400" id="allowRules">3</p>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700 rounded-lg p-6 backdrop-blur">
+                    <p class="text-slate-400 text-sm mb-1">Block Rules</p>
+                    <p class="text-3xl font-bold text-red-400" id="blockRules">2</p>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700 rounded-lg p-6 backdrop-blur">
+                    <p class="text-slate-400 text-sm mb-1">Threats Blocked</p>
+                    <p class="text-3xl font-bold text-orange-400" id="threatsBlocked">3</p>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Rules Section -->
+                <div class="lg:col-span-2">
+                    <div class="bg-slate-800/50 border border-slate-700 rounded-lg backdrop-blur overflow-hidden">
+                        <div class="bg-gradient-to-r from-slate-700 to-slate-800 px-6 py-4 border-b border-slate-700 flex justify-between items-center">
+                            <h2 class="text-xl font-semibold text-white">
+                                <i class="fas fa-lock text-cyan-400 mr-2"></i>Firewall Rules
+                            </h2>
+                            <button onclick="toggleAddRule()" class="bg-cyan-600 hover:bg-cyan-700 text-white px-3 py-1 rounded text-sm font-medium transition">
+                                <i class="fas fa-plus mr-1"></i>Add Rule
+                            </button>
+                        </div>
+
+                        <div class="p-6 space-y-4">
+                            <!-- Add Rule Form -->
+                            <div id="addRuleForm" class="bg-slate-700/30 border border-slate-600 rounded-lg p-4 space-y-3 hidden">
+                                <div class="grid grid-cols-2 gap-3">
+                                    <select id="protocol" class="bg-slate-600 border border-slate-500 rounded px-3 py-2 text-white text-sm">
+                                        <option>TCP</option>
+                                        <option>UDP</option>
+                                        <option>ICMP</option>
+                                    </select>
+                                    <input type="text" id="port" placeholder="Port (e.g., 8080)" class="bg-slate-600 border border-slate-500 rounded px-3 py-2 text-white text-sm placeholder-slate-400">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <select id="direction" class="bg-slate-600 border border-slate-500 rounded px-3 py-2 text-white text-sm">
+                                        <option>Inbound</option>
+                                        <option>Outbound</option>
+                                    </select>
+                                    <select id="action" class="bg-slate-600 border border-slate-500 rounded px-3 py-2 text-white text-sm">
+                                        <option>Allow</option>
+                                        <option>Block</option>
+                                    </select>
+                                </div>
+                                <input type="text" id="description" placeholder="Description" class="w-full bg-slate-600 border border-slate-500 rounded px-3 py-2 text-white text-sm placeholder-slate-400">
+                                <div class="flex gap-2">
+                                    <button onclick="addRule()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded font-medium text-sm transition">Add Rule</button>
+                                    <button onclick="toggleAddRule()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white px-4 py-2 rounded font-medium text-sm transition">Cancel</button>
+                                </div>
+                            </div>
+
+                            <!-- Rules Table -->
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-sm">
+                                    <thead>
+                                        <tr class="border-b border-slate-700">
+                                            <th class="text-left py-3 px-3 font-semibold text-slate-300">Protocol</th>
+                                            <th class="text-left py-3 px-3 font-semibold text-slate-300">Port</th>
+                                            <th class="text-left py-3 px-3 font-semibold text-slate-300">Direction</th>
+                                            <th class="text-left py-3 px-3 font-semibold text-slate-300">Action</th>
+                                            <th class="text-left py-3 px-3 font-semibold text-slate-300">Description</th>
+                                            <th class="text-left py-3 px-3 font-semibold text-slate-300">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="rulesTable"></tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Export Button -->
+                        <div class="bg-slate-700/20 border-t border-slate-700 px-6 py-4">
+                            <button onclick="downloadConfig()" class="w-full bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded font-medium flex items-center justify-center gap-2 transition">
+                                <i class="fas fa-download"></i>Download Configuration
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Threats Section -->
+                <div class="bg-slate-800/50 border border-slate-700 rounded-lg backdrop-blur overflow-hidden flex flex-col">
+                    <div class="bg-gradient-to-r from-slate-700 to-slate-800 px-6 py-4 border-b border-slate-700">
+                        <h2 class="text-xl font-semibold text-white">
+                            <i class="fas fa-exclamation-triangle text-orange-400 mr-2"></i>Recent Threats
+                        </h2>
+                    </div>
+                    <div class="flex-1 p-4 overflow-y-auto space-y-3" id="threatsContainer"></div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <div class="mt-8 text-center text-slate-500 text-sm">
+                <p>Educational Firewall Configuration Dashboard</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let rules = [
+            { id: 1, protocol: 'TCP', port: '80', direction: 'Inbound', action: 'Allow', status: 'active', description: 'HTTP Traffic' },
+            { id: 2, protocol: 'TCP', port: '443', direction: 'Inbound', action: 'Allow', status: 'active', description: 'HTTPS Traffic' },
+            { id: 3, protocol: 'TCP', port: '22', direction: 'Inbound', action: 'Block', status: 'active', description: 'SSH Access' },
+            { id: 4, protocol: 'TCP', port: '3389', direction: 'Inbound', action: 'Block', status: 'active', description: 'RDP Access' },
+            { id: 5, protocol: 'UDP', port: '53', direction: 'Outbound', action: 'Allow', status: 'active', description: 'DNS Queries' },
+        ];
+
+        let threats = [
+            { id: 1, type: 'Port Scan', severity: 'high', source: '203.45.67.89', timestamp: '2025-10-14 14:32', blocked: true },
+            { id: 2, type: 'Brute Force', severity: 'critical', source: '123.45.67.890', timestamp: '2025-10-14 14:28', blocked: true },
+            { id: 3, type: 'DDoS Attempt', severity: 'high', source: '98.76.54.321', timestamp: '2025-10-14 14:15', blocked: true },
+            { id: 4, type: 'Malware Upload', severity: 'critical', source: '192.168.1.50', timestamp: '2025-10-14 14:10', blocked: false },
+        ];
+
+        function showMessage(msg) {
+            const msgEl = document.getElementById('message');
+            const msgText = document.getElementById('messageText');
+            msgText.textContent = msg;
+            msgEl.classList.remove('hidden');
+            setTimeout(() => msgEl.classList.add('hidden'), 3000);
+        }
+
+        function updateStats() {
+            document.getElementById('totalRules').textContent = rules.length;
+            document.getElementById('allowRules').textContent = rules.filter(r => r.action === 'Allow').length;
+            document.getElementById('blockRules').textContent = rules.filter(r => r.action === 'Block').length;
+            document.getElementById('threatsBlocked').textContent = threats.filter(t => t.blocked).length;
+        }
+
+        function renderRules() {
+            const table = document.getElementById('rulesTable');
+            table.innerHTML = rules.map(rule => `
+                <tr class="border-b border-slate-700/50">
+                    <td class="py-3 px-3 text-white font-mono">${rule.protocol}</td>
+                    <td class="py-3 px-3 text-white">${rule.port}</td>
+                    <td class="py-3 px-3 text-slate-300">${rule.direction}</td>
+                    <td class="py-3 px-3">
+                        <span class="px-2 py-1 rounded text-xs font-semibold ${rule.action === 'Allow' ? 'bg-emerald-900/50 text-emerald-300' : 'bg-red-900/50 text-red-300'}">
+                            ${rule.action}
+                        </span>
+                    </td>
+                    <td class="py-3 px-3 text-slate-300">${rule.description}</td>
+                    <td class="py-3 px-3 flex gap-2">
+                        <button onclick="deleteRule(${rule.id})" class="text-slate-400 hover:text-red-400 transition">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderThreats() {
+            const container = document.getElementById('threatsContainer');
+            container.innerHTML = threats.map(threat => `
+                <div class="border rounded-lg p-3 text-sm ${threat.blocked ? 'bg-red-900/20 border-red-700/50' : 'bg-orange-900/20 border-orange-700/50'}">
+                    <div class="flex justify-between items-start mb-2">
+                        <span class="font-semibold text-white">${threat.type}</span>
+                        <span class="px-2 py-1 rounded text-xs font-semibold ${threat.severity === 'critical' ? 'bg-red-900/50 text-red-300' : 'bg-orange-900/50 text-orange-300'}">
+                            ${threat.severity}
+                        </span>
+                    </div>
+                    <p class="text-slate-400 text-xs mb-1">From: ${threat.source}</p>
+                    <p class="text-slate-500 text-xs mb-2">${threat.timestamp}</p>
+                    <div class="flex items-center gap-2 text-xs">
+                        ${threat.blocked ? '<span class="text-red-300"><i class="fas fa-lock mr-1"></i>Blocked</span>' : '<span class="text-orange-300"><i class="fas fa-exclamation-triangle mr-1"></i>Detected</span>'}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleAddRule() {
+            document.getElementById('addRuleForm').classList.toggle('hidden');
+        }
+
+        function addRule() {
+            const protocol = document.getElementById('protocol').value;
+            const port = document.getElementById('port').value;
+            const direction = document.getElementById('direction').value;
+            const action = document.getElementById('action').value;
+            const description = document.getElementById('description').value;
+
+            if (!port || !description) {
+                showMessage('Please fill in port and description');
+                return;
+            }
+
+            rules.push({
+                id: Math.max(...rules.map(r => r.id), 0) + 1,
+                protocol, port, direction, action, description,
+                status: 'active'
+            });
+
+            document.getElementById('protocol').value = 'TCP';
+            document.getElementById('port').value = '';
+            document.getElementById('direction').value = 'Inbound';
+            document.getElementById('action').value = 'Allow';
+            document.getElementById('description').value = '';
+            toggleAddRule();
+
+            renderRules();
+            updateStats();
+            showMessage(`Rule added: Port ${port} - ${description}`);
+        }
+
+        function deleteRule(id) {
+            rules = rules.filter(r => r.id !== id);
+            renderRules();
+            updateStats();
+            showMessage('Rule deleted');
+        }
+
+        function downloadConfig() {
+            const config = `# Firewall Configuration Export\n# Generated: ${new Date().toLocaleString()}\n\n## FIREWALL RULES\n${rules.map(r => `${r.protocol} Port ${r.port} ${r.direction} - ${r.action} - ${r.description} [${r.status}]`).join('\n')}`;
+            const blob = new Blob([config], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'firewall-config.txt';
+            a.click();
+            showMessage('Configuration downloaded!');
+        }
+
+        // Initialize
+        renderRules();
+        renderThreats();
+        updateStats();
+    </script>
+</body>
+</html>
